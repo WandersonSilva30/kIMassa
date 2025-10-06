@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novo Pedido - Gestão de Massas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Registrar Novo Pedido</h1>
+            <div class="navigation">
+                <a href="{{ url_for('dashboard') }}" class="nav-btn">← Voltar ao Dashboard</a>
+                <a href="{{ url_for('logout') }}" class="logout-btn">Sair</a>
+            </div>
+        </div>
+
+        <div class="content-section">
+            <h2>Dados do Pedido</h2>
+            
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <div class="flash-messages">
+                        {% for message in messages %}
+                            <div class="flash-message">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <div class="form-container">
+                <form method="POST" action="{{ url_for('novo_pedido') }}" onsubmit="return validateOrder()">
+                    <div class="form-group">
+                        <label for="cliente">Cliente:</label>
+                        <input type="text" id="cliente" name="cliente" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="produto_id">Produto:</label>
+                        <select id="produto_id" name="produto_id" required onchange="updateProductInfo()">
+                            <option value="">Selecione um produto</option>
+                            {% for product in products %}
+                            <option value="{{ product.ID }}" 
+                                    data-price="{{ product.Preco_Unitario }}" 
+                                    data-stock="{{ product.Estoque_Atual }}"
+                                    data-name="{{ product.Nome }} {{ product.Tamanho }}">
+                                {{ product.Nome }} {{ product.Tamanho }} - R$ {{ "%.2f"|format(product.Preco_Unitario) }}
+                                {% if product.Estoque_Atual == 0 %}(SEM ESTOQUE){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="quantidade">Quantidade:</label>
+                        <input type="number" id="quantidade" name="quantidade" min="1" required onchange="calculateTotal()" oninput="calculateTotal()">
+                        <small id="stock-info"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <span class="form-label">Resumo do Pedido:</span>
+                        <div id="order-summary" class="order-summary">
+                            <div id="product-info">Selecione um produto</div>
+                            <div id="calculation-info"></div>
+                            <div id="total-value" class="total-display">R$ 0,00</div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="submit-btn" id="submit-btn" disabled>Registrar Pedido</button>
+                        <a href="{{ url_for('dashboard') }}" class="cancel-btn">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="products-info">
+                <h3>Produtos Disponíveis</h3>
+                <div class="products-grid">
+                    {% for product in products %}
+                    <div class="product-card">
+                        <h4>{{ product.Nome }} {{ product.Tamanho }}</h4>
+                        <p>Preço: R$ {{ "%.2f"|format(product.Preco_Unitario) }}</p>
+                        <p>Estoque: {{ product.Estoque_Atual }} unidades</p>
+                        {% if product.Estoque_Atual == 0 %}
+                        <span class="status-danger">Sem Estoque</span>
+                        {% elif product.Estoque_Atual <= 5 %}
+                        <span class="status-warning">Estoque Baixo</span>
+                        {% else %}
+                        <span class="status-ok">Disponível</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function updateProductInfo() {
+            const select = document.getElementById('produto_id');
+            const selectedOption = select.options[select.selectedIndex];
+            const stockInfo = document.getElementById('stock-info');
+            const quantityInput = document.getElementById('quantidade');
+            const productInfo = document.getElementById('product-info');
+            const submitBtn = document.getElementById('submit-btn');
+            
+            if (selectedOption.value) {
+                const stock = parseInt(selectedOption.getAttribute('data-stock'));
+                const price = parseFloat(selectedOption.getAttribute('data-price'));
+                const productName = selectedOption.getAttribute('data-name');
+                
+                productInfo.textContent = `${productName} - R$ ${price.toFixed(2).replace('.', ',')} cada`;
+                
+                if (stock === 0) {
+                    stockInfo.innerHTML = '<span style="color: red;">⚠️ Produto sem estoque!</span>';
+                    quantityInput.disabled = true;
+                    quantityInput.value = '';
+                    submitBtn.disabled = true;
+                } else {
+                    stockInfo.innerHTML = `Estoque disponível: <strong>${stock}</strong> unidades`;
+                    quantityInput.disabled = false;
+                    quantityInput.max = stock;
+                    quantityInput.value = '';
+                    submitBtn.disabled = false;
+                }
+                
+                calculateTotal();
+            } else {
+                stockInfo.textContent = '';
+                productInfo.textContent = 'Selecione um produto';
+                quantityInput.disabled = true;
+                quantityInput.max = '';
+                quantityInput.value = '';
+                submitBtn.disabled = true;
+                document.getElementById('calculation-info').textContent = '';
+                document.getElementById('total-value').textContent = 'R$ 0,00';
+            }
+        }
+
+        function calculateTotal() {
+            const select = document.getElementById('produto_id');
+            const selectedOption = select.options[select.selectedIndex];
+            const quantity = parseInt(document.getElementById('quantidade').value);
+            const totalDisplay = document.getElementById('total-value');
+            const calculationInfo = document.getElementById('calculation-info');
+            const submitBtn = document.getElementById('submit-btn');
+            
+            if (selectedOption.value && quantity && quantity > 0) {
+                const price = parseFloat(selectedOption.getAttribute('data-price'));
+                const stock = parseInt(selectedOption.getAttribute('data-stock'));
+                const total = price * quantity;
+                
+                calculationInfo.textContent = `${quantity} × R$ ${price.toFixed(2).replace('.', ',')} = `;
+                totalDisplay.textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
+                
+                // Validar se a quantidade não excede o estoque
+                if (quantity > stock) {
+                    calculationInfo.innerHTML += '<span style="color: red;">⚠️ Quantidade excede o estoque!</span>';
+                    submitBtn.disabled = true;
+                } else {
+                    submitBtn.disabled = false;
+                }
+            } else {
+                calculationInfo.textContent = '';
+                totalDisplay.textContent = 'R$ 0,00';
+                if (selectedOption.value) {
+                    submitBtn.disabled = false;
+                }
+            }
+        }
+
+        function validateOrder() {
+            const select = document.getElementById('produto_id');
+            const selectedOption = select.options[select.selectedIndex];
+            const quantity = parseInt(document.getElementById('quantidade').value);
+            
+            if (!selectedOption.value) {
+                alert('Por favor, selecione um produto!');
+                return false;
+            }
+            
+            if (!quantity || quantity <= 0) {
+                alert('Por favor, informe uma quantidade válida!');
+                return false;
+            }
+            
+            const stock = parseInt(selectedOption.getAttribute('data-stock'));
+            
+            if (stock === 0) {
+                alert('Este produto está sem estoque!');
+                return false;
+            }
+            
+            if (quantity > stock) {
+                alert(`Quantidade solicitada (${quantity}) excede o estoque disponível (${stock})!`);
+                return false;
+            }
+            
+            // Confirmação final
+            const productName = selectedOption.getAttribute('data-name');
+            const price = parseFloat(selectedOption.getAttribute('data-price'));
+            const total = price * quantity;
+            const cliente = document.getElementById('cliente').value;
+            
+            const confirmMessage = `Confirmar pedido?\n\nCliente: ${cliente}\nProduto: ${productName}\nQuantidade: ${quantity}\nValor Total: R$ ${total.toFixed(2).replace('.', ',')}`;
+            
+            return confirm(confirmMessage);
+        }
+
+        // Inicializar o estado da página
+        document.addEventListener('DOMContentLoaded', function() {
+            updateProductInfo();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatórios de Vendas</title>
+    <link rel="stylesheet" href="{{ url_for("static", filename="css/style.css") }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Relatórios de Vendas</h1>
+
+        <section class="dashboard-section">
+            <h2>Relatório Diário</h2>
+            <table id="daily-reports-table">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Total de Vendas do Dia</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Dados serão carregados via JavaScript -->
+                </tbody>
+            </table>
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Relatório Mensal</h2>
+            <table id="monthly-reports-table">
+                <thead>
+                    <tr>
+                        <th>Mês/Ano</th>
+                        <th>Total de Vendas do Mês</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Dados serão carregados via JavaScript -->
+                </tbody>
+            </table>
+        </section>
+
+        <section class="reports-link">
+            <p><a href="/">Voltar para o Dashboard</a></p>
+        </section>
+    </div>
+
+    <script src="{{ url_for("static", filename="js/reports.js") }}"></script>
+</body>
+</html>
+

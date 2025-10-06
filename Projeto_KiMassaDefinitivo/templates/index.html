@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Massas de Pastel</title>
+ <link rel="stylesheet" href="{{ url_for("static", filename="css/style.css") }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Dashboard de Gestão</h1>
+
+        <section class="dashboard-section">
+            <h2>Estoque Atual</h2>
+            <table id="stock-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome</th>
+                        <th>Tamanho</th>
+                        <th>Preço Unitário</th>
+                        <th>Estoque</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                    <tr>
+                        <td>{{ product.ID }}</td>
+                        <td>{{ product.Nome }}</td>
+                        <td>{{ product.Tamanho }}</td>
+                        <td>R$ {{ "%.2f" | format(product.Preco_Unitario) }}</td>
+                        <td>{{ product.Estoque_Atual }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Pedidos Pendentes</h2>
+            <table id="pending-orders-table">
+                <thead>
+                    <tr>
+                        <th>ID Pedido</th>
+                        <th>Cliente</th>
+                        <th>Produto</th>
+                        <th>Quantidade</th>
+                        <th>Valor Total</th>
+                        <th>Data Pedido</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in pending_orders %}
+                    <tr>
+                        <td>{{ order.ID_Pedido }}</td>
+                        <td>{{ order.Cliente }}</td>
+                        <td>{{ order.Nome_Produto }}</td>
+                        <td>{{ order.Quantidade }}</td>
+                        <td>R$ {{ "%.2f" | format(order.Valor_Total) }}</td>
+                        <td>{{ order.Data_Pedido }}</td>
+                        <td><button onclick="markAsPaid({{ order.ID_Pedido }})">Marcar como Pago</button></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Total de Vendas do Dia</h2>
+            <p id="daily-sales">R$ {{ "%.2f" | format(total_sales_today) }}</p>
+        </section>
+
+        <section class="forms-section">
+            <h2>Registrar Novo Pedido</h2>
+            <form id="order-form">
+                <label for="client-name">Cliente:</label>
+                <input type="text" id="client-name" name="client-name" required>
+
+                <label for="product-select">Produto:</label>
+                <select id="product-select" name="product-select" required>
+                    {% for product in products %}
+                    <option value="{{ product.ID }}">{{ product.Nome }} {{ product.Tamanho }} (R$ {{ "%.2f" | format(product.Preco_Unitario) }})</option>
+                    {% endfor %}
+                </select>
+
+                <label for="quantity">Quantidade:</label>
+                <input type="number" id="quantity" name="quantity" min="1" required>
+
+                <button type="submit">Registrar Pedido</button>
+            </form>
+        </section>
+
+        <section class="forms-section">
+            <h2>Registrar Produção e Consumo de Trigo</h2>
+            <form id="production-form">
+                <label for="massas-produzidas">Massas Produzidas:</label>
+                <input type="number" id="massas-produzidas" name="massas-produzidas" min="0" required>
+
+                <label for="sacos-10kg">Sacos de Trigo (10kg):</label>
+                <input type="number" id="sacos-10kg" name="sacos-10kg" min="0" value="0">
+
+                <label for="sacos-20kg">Sacos de Trigo (20kg):</label>
+                <input type="number" id="sacos-20kg" name="sacos-20kg" min="0" value="0">
+
+                <button type="submit">Registrar Produção</button>
+            </form>
+        </section>
+
+        <section class="reports-link">
+            <p><a href="/reports">Ver Relatórios Detalhados</a></p>
+        </section>
+    </div>
+
+    <script src="{{ url_for("static", filename="js/script.js") }}"></script>
+</body>
+</html>
+

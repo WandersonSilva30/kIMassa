@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendas do Dia - Gestão de Massas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Vendas do Dia</h1>
+            <div class="navigation">
+                <a href="{{ url_for('dashboard') }}" class="nav-btn">← Voltar ao Dashboard</a>
+                <a href="{{ url_for('logout') }}" class="logout-btn">Sair</a>
+            </div>
+        </div>
+
+        <div class="content-section">
+            <div class="sales-summary">
+                <div class="summary-card">
+                    <div class="summary-icon">💰</div>
+                    <div class="summary-content">
+                        <h3>Total Vendido Hoje</h3>
+                        <div class="total-amount">R$ {{ "%.2f"|format(total_sales_today) }}</div>
+                        <small>{{ today_orders|length }} pedidos realizados</small>
+                    </div>
+                </div>
+            </div>
+
+            <h2>Pedidos de Hoje</h2>
+            
+            {% if today_orders %}
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Produto</th>
+                            <th>Quantidade</th>
+                            <th>Preço Unitário</th>
+                            <th>Valor Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in today_orders %}
+                        <tr>
+                            <td>{{ order.Cliente }}</td>
+                            <td>{{ order.Nome_Produto }}</td>
+                            <td>{{ order.Quantidade }}</td>
+                            <td>R$ {{ "%.2f"|format(order.Preco_Unitario) }}</td>
+                            <td>R$ {{ "%.2f"|format(order.Valor_Total) }}</td>
+                            <td>
+                                {% if order.Status_Pagamento == "Pago" %}
+                                    <span class="status-ok">Pago</span>
+                                {% else %}
+                                    <span class="status-warning">Pendente</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="sales-stats">
+                <div class="stat-item">
+                    <h4>Pedidos Pagos</h4>
+                    <span class="stat-value">
+                        {{ today_orders | selectattr("Status_Pagamento", "equalto", "Pago") | list | length }}
+                    </span>
+                </div>
+                <div class="stat-item">
+                    <h4>Pedidos Pendentes</h4>
+                    <span class="stat-value">
+                        {{ today_orders | selectattr("Status_Pagamento", "equalto", "Pendente") | list | length }}
+                    </span>
+                </div>
+                <div class="stat-item">
+                    <h4>Valor Médio por Pedido</h4>
+                    <span class="stat-value">
+                        {% if today_orders %}
+                            R$ {{ "%.2f"|format((today_orders | sum(attribute="Valor_Total")) / (today_orders | length)) }}
+                        {% else %}
+                            R$ 0,00
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <p>Nenhum pedido foi realizado hoje.</p>
+                <a href="{{ url_for('novo_pedido') }}" class="card-button">Criar Primeiro Pedido</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>
